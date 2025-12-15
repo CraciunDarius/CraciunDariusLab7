@@ -1,4 +1,4 @@
-namespace CraciunDariusLab7;
+﻿namespace CraciunDariusLab7;
 using CraciunDariusLab7.Models;
 using Microsoft.Maui.Devices.Sensors;
 using Plugin.LocalNotification;
@@ -15,14 +15,42 @@ public partial class ShopPage : ContentPage
         await App.Database.SaveShopAsync(shop);
         await Navigation.PopAsync();
     }
+    async void OnDeleteButtonClicked(object sender, EventArgs e)
+    {
+        var shop = (Shop)BindingContext;
+
+        // Confirmă ștergerea
+        bool confirm = await DisplayAlert(
+            "Delete Shop",
+            $"Are you sure you want to delete '{shop.ShopName}'?",
+            "Yes",
+            "No");
+
+        if (confirm)
+        {
+            await App.Database.DeleteShopAsync(shop);
+            await Navigation.PopAsync();
+        }
+    }
     async void OnShowMapButtonClicked(object sender, EventArgs e)
     {
         var shop = (Shop)BindingContext;
         var address = shop.Adress;
-        var locations = await Geocoding.GetLocationsAsync(address);
-        var options = new MapLaunchOptions
+        // Request location permission
+        var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+        if (status != PermissionStatus.Granted)
         {
-            Name = "Magazinul meupreferat" };
+            status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+        }
+
+        if (status != PermissionStatus.Granted)
+        {
+            await DisplayAlert("Permission Denied", "Location permission is required to show the map.", "OK");
+            return;
+        }
+        var locations = await Geocoding.GetLocationsAsync(address);
+        
+        
         var shoplocation = locations?.FirstOrDefault();
         /* var shoplocation= new Location(46.7492379, 23.5745597);//pentru
         Windows Machine */
@@ -41,8 +69,10 @@ public partial class ShopPage : ContentPage
                     NotifyTime = DateTime.Now.AddSeconds(1)
                 }
             };
-            LocalNotificationCenter.Current.Show(request);
+            await LocalNotificationCenter.Current.Show(request);
         }
+        var options = new MapLaunchOptions { Name = "Magazinul meupreferat" };
+
         await Map.OpenAsync(shoplocation, options);
         }
 }

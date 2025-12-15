@@ -34,6 +34,10 @@ namespace CraciunDariusLab7.Data
                 return _database.InsertAsync(shop);
             }
         }
+        public Task<int> DeleteShopAsync(Shop shop)
+        {
+            return _database.DeleteAsync(shop);
+        }
         public Task<int> SaveListProductAsync(ListProduct listp)
         {
             if (listp.ID != 0)
